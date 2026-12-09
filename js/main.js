@@ -1,96 +1,143 @@
-// Simulador de stock para materiales pre-entrega-5
+// Simulador de stock para materiales pre-entrega-5 
 
-const materialesEnStock = ["Cemento", "Cal", "Arena", "Ladrillos", "Hierro"];
+class Material {
+    constructor(nombre, precio, stock, proveedor) {
+        this.nombre = nombre;
+        this.precio = precio;
+        this.stock = stock;
+        this.proveedor = proveedor;
+    }
+
+    vender(cantidad) {
+        if (cantidad <= 0 || isNaN(cantidad)) {
+            return { ok: false, mensaje: "Cantidad invalida para vender." };
+        }
+        if (this.stock < cantidad) {
+            return { ok: false, mensaje: "Stock insuficiente de " + this.nombre + " (disponible: " + this.stock + ")." };
+        }
+        this.stock -= cantidad;
+        return { ok: true, mensaje: "Venta registrada: -" + cantidad + " de " + this.nombre + ". Stock restante: " + this.stock };
+    }
+
+    aplicarDescuento(porcentaje) {
+        if (porcentaje <= 0 || porcentaje >= 100 || isNaN(porcentaje)) {
+            return { ok: false, mensaje: "Porcentaje de descuento invalido." };
+        }
+        this.precio = Number((this.precio * (1 - porcentaje / 100)).toFixed(2));
+        return { ok: true, mensaje: "Nuevo precio de " + this.nombre + ": $" + this.precio };
+    }
+}
+
+const material1 = new Material("Cemento", 8500, 25, "Holcim");
+const material2 = new Material("Cal", 4200, 18, "Cacique");
+const material3 = new Material("Arena", 3500, 30, "Arenera Norte");
+const material4 = new Material("Ladrillos", 220, 150, "Ceramica Quilmes");
+
+// Verificacion inicial en consola de instancias y mutacion de estado
+material1.vender(5);
+console.log("Instancias iniciales con new:", material1, material2, material3, material4);
+
+const materialesEnStock = [material1, material2, material3, material4];
+
 function mostrarMensaje(texto) {
     alert(texto);
     console.log(texto);
-    
 }
-function listarMateriales(lista) {
-    let reporte = "--- MATERIALES EN STOCK ---\n";
-    let indice = 0;
 
-    for (const material of lista) {
-        reporte += "[" + indice + "] Producto: " + material + "\n";
-        indice++;
+function listarMateriales(lista) {
+    if (lista.length === 0) {
+        mostrarMensaje("No hay materiales en stock.");
+        return;
     }
+
+    let reporte = "--- MATERIALES EN STOCK ---\n";
+    lista.forEach((material, indice) => {
+        reporte += "[" + indice + "] " + material.nombre +
+            " | Precio: $" + material.precio +
+            " | Stock: " + material.stock +
+            " | Prov: " + material.proveedor + "\n";
+    });
 
     reporte += "\nTotal de materiales: " + lista.length;
     mostrarMensaje(reporte);
 }
-function agregarMaterialFinal(lista) {
-    const nuevo = prompt("Ingrese el nombre del material a agregar al final del stock:");
-    if (nuevo !== null && nuevo !== "") {
-        lista.push(nuevo);
-        mostrarMensaje("Se agrego '" + nuevo + "' al final del inventario.");
-    } else {
-        mostrarMensaje("Dato no valido. No se agrego ningun material.");
-    }
-}
-function agregarMaterialPrioritario(lista) {
-    const prioritario = prompt("Ingrese el material prioritario para ubicar al inicio:");
-    if (prioritario !== null && prioritario !== "") {
-        lista.unshift(prioritario);
-        mostrarMensaje("Se agrego '" + prioritario + "' al inicio como prioridad.");
-    } else {
-        mostrarMensaje("Dato no valido. No se agrego ningun material.");
-    }
-}
-function eliminarUltimoMaterial(lista) {
-    if (lista.length === 0) {
-        mostrarMensaje("El inventario esta vacio. No hay materiales para eliminar.");
+
+function agregarMaterial(lista) {
+    const nombre = prompt("Ingrese el nombre del material:");
+    const precio = Number(prompt("Ingrese el precio unitario:"));
+    const stock = parseInt(prompt("Ingrese el stock inicial:"), 10);
+    const proveedor = prompt("Ingrese el proveedor:");
+
+    if (!nombre || isNaN(precio) || precio < 0 || isNaN(stock) || stock < 0 || !proveedor) {
+        mostrarMensaje("Datos invalidos. No se agrego ningun material.");
         return;
     }
-    const eliminado = lista.pop();
-    mostrarMensaje("Se ha eliminado el elemento: " + eliminado);
+
+    const nuevoMaterial = new Material(nombre, precio, stock, proveedor);
+    lista.push(nuevoMaterial);
+    console.log("Nuevo objeto creado con new:", nuevoMaterial);
+    mostrarMensaje("Se agrego '" + nuevoMaterial.nombre + "' al inventario.");
 }
+
+function venderMaterial(lista) {
+    if (lista.length === 0) {
+        mostrarMensaje("No hay materiales en stock.");
+        return;
+    }
+
+    const nombreBuscado = prompt("Ingrese el nombre del material a vender:");
+    const encontrado = lista.find(
+        (m) => m.nombre.toLowerCase() === (nombreBuscado || "").toLowerCase()
+    );
+
+    if (!encontrado) {
+        mostrarMensaje("No se encontro el material '" + nombreBuscado + "'.");
+        return;
+    }
+
+    const cantidad = parseInt(prompt("Ingrese la cantidad a vender de " + encontrado.nombre + ":"), 10);
+    const resultado = encontrado.vender(cantidad);
+    mostrarMensaje(resultado.mensaje);
+}
+
 function buscarMaterial(lista) {
     const buscado = prompt("Ingrese el nombre del material a buscar:");
-    if (buscado !== null && buscado !== "") {
-        if (lista.includes(buscado)) {
-            const posicion = lista.indexOf(buscado);
-            mostrarMensaje("Material encontrado: " + buscado + " en la posicion (indice) " + posicion + ".");
-        } else {
-            mostrarMensaje("El material '" + buscado + "' no se encuentra en el stock.");
-        }
-    } else {
+    if (!buscado) {
         mostrarMensaje("Dato no valido para la busqueda.");
-    }
-}
-function reemplazarMaterialPorIndice(lista) {
-    if (lista.length === 0) {
-        mostrarMensaje("No hay materiales para reemplazar.");
         return;
     }
-    const indice = parseInt(prompt("Ingrese el indice (posicion numerica desde 0) a reemplazar:"));
-    if (indice >= 0 && indice < lista.length) {
-        const nuevoMaterial = prompt("Ingrese el nuevo nombre del material:");
-        if (nuevoMaterial !== null && nuevoMaterial !== "") {
-            lista.splice(indice, 1, nuevoMaterial);
-            mostrarMensaje("Posicion " + indice + " actualizada a: " + nuevoMaterial);
-        } else {
-            mostrarMensaje("Nombre de material no valido. No se realizo el cambio.");
-        }
+
+    const indice = lista.findIndex(
+        (m) => m.nombre.toLowerCase() === buscado.toLowerCase()
+    );
+
+    if (indice !== -1) {
+        const m = lista[indice];
+        mostrarMensaje(
+            "Encontrado en posicion [" + indice + "]: " + m.nombre +
+            " | Precio: $" + m.precio +
+            " | Stock: " + m.stock +
+            " | Proveedor: " + m.proveedor
+        );
     } else {
-        mostrarMensaje("Indice fuera de rango. No se realizo el cambio.");
+        mostrarMensaje("El material '" + buscado + "' no se encuentra en el stock.");
     }
 }
+
 function iniciarSimulador(nombreDeposito) {
     mostrarMensaje("Bienvenido al sistema de stock de: " + nombreDeposito);
 
     let opcion = "";
 
-    while (opcion !== "7") {
+    while (opcion !== "5") {
         opcion = prompt(
             "=== " + nombreDeposito.toUpperCase() + " ===\n" +
             "1. Listar materiales en stock\n" +
-            "2. Agregar material al final\n" +
-            "3. Agregar material prioritario al inicio\n" +
-            "4. Eliminar ultimo material\n" +
-            "5. Buscar material y ver indice\n" +
-            "6. Reemplazar material por indice\n" +
-            "7. Salir\n\n" +
-            "Ingrese una opcion (1 al 7):"
+            "2. Agregar nuevo material (new Material)\n" +
+            "3. Registrar venta (descontar stock)\n" +
+            "4. Buscar material\n" +
+            "5. Salir\n\n" +
+            "Ingrese una opcion (1 al 5):"
         );
 
         switch (opcion) {
@@ -98,27 +145,22 @@ function iniciarSimulador(nombreDeposito) {
                 listarMateriales(materialesEnStock);
                 break;
             case "2":
-                agregarMaterialFinal(materialesEnStock);
+                agregarMaterial(materialesEnStock);
                 break;
             case "3":
-                agregarMaterialPrioritario(materialesEnStock);
+                venderMaterial(materialesEnStock);
                 break;
             case "4":
-                eliminarUltimoMaterial(materialesEnStock);
-                break;
-            case "5":
                 buscarMaterial(materialesEnStock);
                 break;
-            case "6":
-                reemplazarMaterialPorIndice(materialesEnStock);
-                break;
-            case "7":
+            case "5":
                 mostrarMensaje("Gracias por usar el sistema de " + nombreDeposito + ".");
                 break;
             default:
-                mostrarMensaje("Opcion invalida. Por favor ingrese un numero del 1 al 7.");
+                mostrarMensaje("Opcion invalida. Por favor ingrese un numero del 1 al 5.");
                 break;
         }
     }
 }
+
 iniciarSimulador("DEPOSITO CENTRAL");
